@@ -1,0 +1,51 @@
+I would like to build User Service. In user entity the following fields will be includes
+1. id (Auto InCrement Primary Key)
+2. name(not null)
+3. email(not null)
+4. password (not null)
+5. gender(M/F enum not null)
+6. avatar_name (nullable)
+7. avatar_type (nullable)
+8. avatar_data (byte array)
+9. city_id (int not null) -> will come from location service
+10. state_id (int not null) -> will come from location service
+11. address (string not null)
+12. occupation_id (int not null) -> will come from occupations table
+13. dob (Local Date not null)
+14. role (int not null) 1->Admin 2->User
+15. is_active (int not null default 0) 1 -> Active 0 -> InActive
+16. created_at (datetime) -> should be auto populated during insertion
+17. updated_at (datetime) -> should be auto populated during data being updated
+
+Please give me complete entity class for above requirements. created_at and updated_at should be there in BaseEntity.java.
+
+I would like to create one occupations table and fields will become
+1. id  (Auto InCrement Primary Key)
+2. name (not null)
+3. is_active (int not null default 1) 1 -> active 0 -> inactive
+4. created_at (datetime) 
+5. updated_at (datetime)
+
+Please give me complete model class for above requirements. created_at and updated_at should be there in BaseEntity.java.
+
+Now give me JPARepository for both User and Occupation model.base package will be com.src.code.dao
+
+give me the validation logic for both User model and Occupation model. package will become com.src.code.validation.
+
+I would like to have few occupation name to be inserted like Service, Business, Self Employed, Student, House Wife, Other
+please give insert command for the same.
+
+I would like to have different exception classes for User crud opertion as well as for occupation crud operation. Base package will be com.src.code.exception
+
+I would like to create User creation rest api with following features
+1. Email should be unque.
+2. File upload is optional and if image is provided then it should be validated (image/jpeg, image/png).
+3. dob should be given in proper format like Y-m-d(must be validated).
+4. Password should be hashed before saving data.
+5. state_id and city_id are to be validated (from the LocationService microservice).
+6. gender should be either M or File.
+7. occupation_id should be validated.
+8. On creation an email to be sent to the respective user with an url containing token. Later we shall verify the token through another api.
+
+Please give code for above requirement in proper directory structure. I don't was code in zip format rather individual file with complete code 
+which can be copied.

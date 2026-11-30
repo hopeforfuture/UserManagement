@@ -1,0 +1,72 @@
+
+package com.src.code.controller;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+
+import org.springframework.validation.annotation.Validated;
+
+import org.springframework.web.bind.annotation.*;
+
+import org.springframework.web.multipart.MultipartFile;
+
+import jakarta.validation.Valid;
+
+import com.src.code.dto.UserRequest;
+import com.src.code.dto.UserResponse;
+
+import com.src.code.service.UserService;
+
+import lombok.RequiredArgsConstructor;
+
+import java.util.Map;
+
+@RestController
+@RequestMapping("/api/v1/users")
+@RequiredArgsConstructor
+@Validated
+public class UserController {
+
+    private final UserService userService;
+
+    @PostMapping(
+            consumes = MediaType.MULTIPART_FORM_DATA_VALUE
+    )
+    public ResponseEntity<UserResponse> createUser(
+
+            @Valid
+            @RequestPart("user")
+            UserRequest request,
+
+            @RequestPart(
+                    value = "avatar",
+                    required = false
+            )
+            MultipartFile avatar
+    ) {
+
+        UserResponse response = userService.createUser(
+                request,
+                avatar
+        );
+
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(response);
+    }
+
+    @GetMapping("/verify-email")
+    public ResponseEntity<Map<String, String>> verifyEmail(
+            @RequestParam("token") String token) {
+
+        userService.verifyEmail(token);
+
+        Map<String, String> response = Map.of(
+                "status", "success",
+                "message", "Email verified successfully. Your account is now active."
+        );
+
+        return ResponseEntity.ok(response);
+    }
+}
