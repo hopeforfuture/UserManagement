@@ -1,3 +1,4 @@
+
 package com.src.code.specification;
 
 import java.util.ArrayList;
@@ -5,47 +6,38 @@ import java.util.List;
 
 import org.springframework.data.jpa.domain.Specification;
 
-import jakarta.persistence.criteria.Predicate;
-
 import com.src.code.dto.UserFilterRequest;
 import com.src.code.model.User;
 
+import jakarta.persistence.criteria.Predicate;
+
 public class UserSpecification {
 
-    public static Specification<User> filterUsers(
-            UserFilterRequest filter) {
+    public static Specification<User> filterUsers(UserFilterRequest filter) {
 
         return (root, query, criteriaBuilder) -> {
 
             List<Predicate> predicates = new ArrayList<>();
 
-            // 1. Filter by name (partial match)
-            if (filter.getName() != null &&
-                    !filter.getName().isBlank()) {
-
+            if (filter.getName() != null && !filter.getName().isBlank()) {
                 predicates.add(
                         criteriaBuilder.like(
                                 criteriaBuilder.lower(root.get("name")),
-                                "%" + filter.getName().trim().toLowerCase() + "%"
+                                "%" + filter.getName().toLowerCase() + "%"
                         )
                 );
             }
 
-            // 2. Filter by email (partial match)
-            if (filter.getEmail() != null &&
-                    !filter.getEmail().isBlank()) {
-
+            if (filter.getEmail() != null && !filter.getEmail().isBlank()) {
                 predicates.add(
                         criteriaBuilder.like(
                                 criteriaBuilder.lower(root.get("email")),
-                                "%" + filter.getEmail().trim().toLowerCase() + "%"
+                                "%" + filter.getEmail().toLowerCase() + "%"
                         )
                 );
             }
 
-            // 3. Filter by gender
             if (filter.getGender() != null) {
-
                 predicates.add(
                         criteriaBuilder.equal(
                                 root.get("gender"),
@@ -54,31 +46,25 @@ public class UserSpecification {
                 );
             }
 
-            // 4. Filter by city
-            if (filter.getCityId() != null) {
+            // Multiple state IDs
+            if (filter.getStateIds() != null &&
+                    !filter.getStateIds().isEmpty()) {
 
                 predicates.add(
-                        criteriaBuilder.equal(
-                                root.get("cityId"),
-                                filter.getCityId()
-                        )
+                        root.get("stateId").in(filter.getStateIds())
                 );
             }
 
-            // 5. Filter by state
-            if (filter.getStateId() != null) {
+            // Multiple city IDs
+            if (filter.getCityIds() != null &&
+                    !filter.getCityIds().isEmpty()) {
 
                 predicates.add(
-                        criteriaBuilder.equal(
-                                root.get("stateId"),
-                                filter.getStateId()
-                        )
+                        root.get("cityId").in(filter.getCityIds())
                 );
             }
 
-            // 6. Filter by occupation
             if (filter.getOccupationId() != null) {
-
                 predicates.add(
                         criteriaBuilder.equal(
                                 root.get("occupationId"),
@@ -87,9 +73,7 @@ public class UserSpecification {
                 );
             }
 
-            // 7. Filter by active/inactive status
             if (filter.getIsActive() != null) {
-
                 predicates.add(
                         criteriaBuilder.equal(
                                 root.get("isActive"),
@@ -98,9 +82,7 @@ public class UserSpecification {
                 );
             }
 
-            // 8. Filter by DOB from
             if (filter.getDobFrom() != null) {
-
                 predicates.add(
                         criteriaBuilder.greaterThanOrEqualTo(
                                 root.get("dob"),
@@ -109,9 +91,7 @@ public class UserSpecification {
                 );
             }
 
-            // 9. Filter by DOB to
             if (filter.getDobTo() != null) {
-
                 predicates.add(
                         criteriaBuilder.lessThanOrEqualTo(
                                 root.get("dob"),
@@ -120,7 +100,6 @@ public class UserSpecification {
                 );
             }
 
-            // Combine all conditions using AND
             return criteriaBuilder.and(
                     predicates.toArray(new Predicate[0])
             );

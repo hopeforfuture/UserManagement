@@ -1,6 +1,8 @@
+
 package com.src.code.dto;
 
 import java.time.LocalDate;
+import java.util.List;
 
 import org.springframework.format.annotation.DateTimeFormat;
 
@@ -11,29 +13,31 @@ import lombok.Data;
 @Data
 public class UserFilterRequest {
 
-    // Search filters
     private String name;
+
     private String email;
 
     private Gender gender;
 
-    private Integer cityId;
-    private Integer stateId;
+    private List<Integer> cityIds;
+
+    private List<Integer> stateIds;
+
     private Integer occupationId;
+
     private Integer isActive;
 
-    // Date of birth filters
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
     private LocalDate dobFrom;
 
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
     private LocalDate dobTo;
 
-    // Pagination
     private Integer page = 0;
+
     private Integer size = 10;
 
-    // Sorting
     private String sortBy = "createdAt";
+
     private String direction = "desc";
 }
