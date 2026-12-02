@@ -1,6 +1,8 @@
 
 package com.src.code.service;
 
+import com.src.code.dto.UserFilterRequest;
+import org.springframework.data.domain.Page;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.src.code.dto.UserRequest;
@@ -14,4 +16,6 @@ public interface UserService {
     );
 
     void verifyEmail(String token);
+
+    Page<UserResponse> getUsers(UserFilterRequest filter);
 }

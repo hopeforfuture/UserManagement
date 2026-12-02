@@ -1,3 +1,4 @@
+
 package com.src.code.model;
 
 import java.time.LocalDate;
@@ -9,6 +10,7 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.Lob;
 import jakarta.persistence.Table;
 
@@ -20,7 +22,42 @@ import lombok.NoArgsConstructor;
 @Setter
 @NoArgsConstructor
 @Entity
-@Table(name = "users")
+@Table(
+        name = "users",
+        indexes = {
+                // Search users by name
+                @Index(name = "idx_users_name", columnList = "name"),
+
+                // Filter users by gender
+                @Index(name = "idx_users_gender", columnList = "gender"),
+
+                // Filter users by city
+                @Index(name = "idx_users_city_id", columnList = "city_id"),
+
+                // Filter users by state
+                @Index(name = "idx_users_state_id", columnList = "state_id"),
+
+                // Filter users by occupation
+                @Index(name = "idx_users_occupation_id", columnList = "occupation_id"),
+
+                // Filter active/inactive users
+                @Index(name = "idx_users_is_active", columnList = "is_active"),
+
+                // Filter users by date of birth
+                @Index(name = "idx_users_dob", columnList = "dob"),
+
+                // Frequently used combined filters
+                @Index(
+                        name = "idx_users_state_city",
+                        columnList = "state_id, city_id"
+                ),
+
+                @Index(
+                        name = "idx_users_active_created",
+                        columnList = "is_active, created_at"
+                )
+        }
+)
 public class User extends BaseEntity {
 
     @Id

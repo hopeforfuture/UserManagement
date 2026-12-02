@@ -5,11 +5,15 @@ import java.io.IOException;
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.Locale;
 
+import com.src.code.dto.UserFilterRequest;
 import com.src.code.exception.user.*;
 import org.springframework.beans.factory.annotation.Value;
 import feign.FeignException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -30,6 +34,7 @@ import com.src.code.exception.occupation.OccupationNotFoundException;
 import com.src.code.model.User;
 import com.src.code.model.Occupation;
 import com.src.code.model.EmailVerificationToken;
+import com.src.code.specification.UserSpecification;
 
 import com.src.code.service.UserService;
 import com.src.code.service.email.EmailService;
@@ -39,10 +44,10 @@ import lombok.RequiredArgsConstructor;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
 
-import org.springframework.stereotype.Component;
-
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.jpa.domain.Specification;
 import feign.RetryableException;
-import com.src.code.dao.EmailVerificationTokenRepository;
 
 @Service
 @RequiredArgsConstructor
@@ -406,5 +411,109 @@ public class UserServiceImpl implements UserService {
         verificationToken.setIsUsed(true);
 
         tokenRepository.save(verificationToken);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<UserResponse> getUsers(UserFilterRequest filter) {
+
+        // Validate pagination
+        int page = filter.getPage() == null ? 0 : filter.getPage();
+
+        int size = filter.getSize() == null ? 10 : filter.getSize();
+
+        if (page < 0) {
+            throw new IllegalArgumentException(
+                    "Page number cannot be negative"
+            );
+        }
+
+        if (size < 1 || size > 100) {
+            throw new IllegalArgumentException(
+                    "Page size must be between 1 and 100"
+            );
+        }
+
+        // Allow only approved sorting fields
+        List<String> allowedSortFields = List.of(
+                "id",
+                "name",
+                "email",
+                "gender",
+                "dob",
+                "createdAt",
+                "updatedAt"
+        );
+
+        String sortBy = filter.getSortBy();
+
+        if (sortBy == null || sortBy.isBlank()) {
+            sortBy = "createdAt";
+        }
+
+        if (!allowedSortFields.contains(sortBy)) {
+            throw new IllegalArgumentException(
+                    "Invalid sorting field: " + sortBy
+            );
+        }
+
+        // Validate sorting direction
+        Sort.Direction direction;
+
+        try {
+            direction = Sort.Direction.fromString(
+                    filter.getDirection() == null
+                            ? "desc"
+                            : filter.getDirection()
+            );
+        } catch (IllegalArgumentException ex) {
+            throw new IllegalArgumentException(
+                    "Sorting direction must be either ASC or DESC"
+            );
+        }
+
+        // Create Pageable object
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by(direction, sortBy)
+        );
+
+        // Create dynamic specification
+        Specification<User> specification =
+                UserSpecification.filterUsers(filter);
+
+        // Execute query
+        Page<User> users = userRepository.findAll(
+                specification,
+                pageable
+        );
+
+        // Convert User model to UserResponse
+        return users.map(this::toResponse);
+    }
+
+    private UserResponse toResponse(User user) {
+
+        UserResponse response = new UserResponse();
+
+        response.setId(user.getId());
+        response.setName(user.getName());
+        response.setEmail(user.getEmail());
+        response.setGender(user.getGender());
+
+        response.setAvatarName(user.getAvatarName());
+        response.setAvatarType(user.getAvatarType());
+
+        response.setCityId(user.getCityId());
+        response.setStateId(user.getStateId());
+        response.setAddress(user.getAddress());
+        response.setOccupationId(user.getOccupationId());
+
+        response.setDob(user.getDob());
+        response.setRole(user.getRole());
+        response.setIsActive(user.getIsActive());
+
+        return response;
     }
 }

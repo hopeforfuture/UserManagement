@@ -1,6 +1,8 @@
 
 package com.src.code.controller;
 
+import com.src.code.dto.UserFilterRequest;
+import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -66,6 +68,15 @@ public class UserController {
                 "status", "success",
                 "message", "Email verified successfully. Your account is now active."
         );
+
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping
+    public ResponseEntity<Page<UserResponse>> getUsers(
+            @ModelAttribute UserFilterRequest filter) {
+
+        Page<UserResponse> response = userService.getUsers(filter);
 
         return ResponseEntity.ok(response);
     }
