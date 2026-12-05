@@ -6,14 +6,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-import com.src.code.exception.user.InvalidCityException;
-import com.src.code.exception.user.InvalidImageException;
-import com.src.code.exception.user.InvalidStateException;
-import com.src.code.exception.user.UserNotFoundException;
-import com.src.code.exception.user.UserAlreadyExistsException;
-import com.src.code.exception.user.UserOperationException;
-import com.src.code.exception.user.LocationServiceUnavailableException;
-import com.src.code.exception.user.LocationServiceIntegrationException;
+import com.src.code.exception.user.*;
 
 import com.src.code.exception.occupation.OccupationNotFoundException;
 import com.src.code.exception.occupation.OccupationAlreadyExistsException;
@@ -276,6 +269,17 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<Map<String, Object>> handleIllegalArgument(
             IllegalArgumentException ex) {
+
+        return buildResponse(
+                HttpStatus.BAD_REQUEST,
+                ex.getMessage()
+        );
+    }
+
+
+    @ExceptionHandler(InvalidUserDataException.class)
+    public ResponseEntity<Map<String, Object>> handleInvalidUserData(
+            InvalidUserDataException ex) {
 
         return buildResponse(
                 HttpStatus.BAD_REQUEST,

@@ -14,3 +14,13 @@ public interface UserService {
 
     void verifyEmail(String token);
 }
+
+
+package com.src.code.exception;
+
+public class UserNotFoundException extends RuntimeException {
+
+    public UserNotFoundException(String message) {
+        super(message);
+    }
+}

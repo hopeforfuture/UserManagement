@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Locale;
 
 import com.src.code.dto.UserFilterRequest;
+import com.src.code.dto.UserUpdateRequest;
 import com.src.code.exception.user.*;
 import org.springframework.beans.factory.annotation.Value;
 import feign.FeignException;
@@ -48,6 +49,11 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.jpa.domain.Specification;
 import feign.RetryableException;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.src.code.mapper.UserMapper;
+import com.src.code.exception.user.UserNotFoundException;
+import com.src.code.model.User;
 
 @Service
 @RequiredArgsConstructor
@@ -68,6 +74,8 @@ public class UserServiceImpl implements UserService {
     private final ImageValidator imageValidator;
 
     private final EmailService emailService;
+
+    private final UserMapper userMapper;
 
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
 
@@ -192,7 +200,7 @@ public class UserServiceImpl implements UserService {
             );
 
             // 14. Prepare response
-            return mapToResponse(savedUser);
+            return userMapper.toResponse(savedUser);
 
         } catch (UserAlreadyExistsException |
                  InvalidCityException |
@@ -312,43 +320,6 @@ public class UserServiceImpl implements UserService {
         SECURE_RANDOM.nextBytes(bytes);
 
         return HexFormat.of().formatHex(bytes);
-    }
-
-
-    // Convert entity to response DTO
-    private UserResponse mapToResponse(User user) {
-
-        UserResponse response = new UserResponse();
-
-        response.setId(user.getId());
-
-        response.setName(user.getName());
-
-        response.setEmail(user.getEmail());
-
-        response.setGender(user.getGender());
-
-        response.setAvatarName(user.getAvatarName());
-
-        response.setAvatarType(user.getAvatarType());
-
-        response.setCityId(user.getCityId());
-
-        response.setStateId(user.getStateId());
-
-        response.setAddress(user.getAddress());
-
-        response.setOccupationId(user.getOccupationId());
-
-        response.setDob(user.getDob());
-
-        response.setRole(user.getRole());
-
-        response.setIsActive(user.getIsActive());
-
-        response.setEmailVerificationPending(true);
-
-        return response;
     }
 
     @Override
@@ -490,30 +461,134 @@ public class UserServiceImpl implements UserService {
         );
 
         // Convert User model to UserResponse
-        return users.map(this::toResponse);
+        return users.map(userMapper::toResponse);
     }
 
-    private UserResponse toResponse(User user) {
 
-        UserResponse response = new UserResponse();
+    @Override
+    @Transactional(readOnly = true)
+    public UserResponse getUserById(Long id) {
 
-        response.setId(user.getId());
-        response.setName(user.getName());
-        response.setEmail(user.getEmail());
-        response.setGender(user.getGender());
+        if (id == null || id <= 0) {
+            throw new IllegalArgumentException("Invalid user ID");
+        }
 
-        response.setAvatarName(user.getAvatarName());
-        response.setAvatarType(user.getAvatarType());
+        User user = userRepository.findById(id)
+                .orElseThrow(() ->
+                        new UserNotFoundException(
+                                "User not found with id: " + id
+                        )
+                );
 
-        response.setCityId(user.getCityId());
-        response.setStateId(user.getStateId());
-        response.setAddress(user.getAddress());
-        response.setOccupationId(user.getOccupationId());
-
-        response.setDob(user.getDob());
-        response.setRole(user.getRole());
-        response.setIsActive(user.getIsActive());
-
-        return response;
+        return userMapper.toResponse(user);
     }
+
+
+    @Override
+    @Transactional
+    public UserResponse updateUser(
+            Long id,
+            UserUpdateRequest request,
+            MultipartFile avatar) {
+
+        // 1. Validate user ID
+        if (id == null || id <= 0) {
+            throw new InvalidUserDataException("Invalid user ID");
+        }
+
+        // 2. Find existing user
+        User user = userRepository.findById(id)
+                .orElseThrow(() ->
+                        new UserNotFoundException(
+                                "User not found with id: " + id
+                        )
+                );
+
+        // 3. Validate state
+        Boolean activeState = stateClient.isActiveState(
+                request.getStateId()
+        );
+
+        if (!Boolean.TRUE.equals(activeState)) {
+            throw new InvalidUserDataException(
+                    "Selected state does not exist or is inactive"
+            );
+        }
+
+        // 4. Validate city
+        Boolean activeCity = cityClient.isActiveCity(
+                request.getCityId()
+        );
+
+        if (!Boolean.TRUE.equals(activeCity)) {
+            throw new InvalidUserDataException(
+                    "Selected city does not exist or is inactive"
+            );
+        }
+
+        // 5. Verify city belongs to selected state
+        Boolean validCity = cityClient.isValidCityForState(
+                request.getCityId(),
+                request.getStateId()
+        );
+
+        if (!Boolean.TRUE.equals(validCity)) {
+            throw new InvalidUserDataException(
+                    "Selected city does not belong to the selected state"
+            );
+        }
+
+        // 6. Validate occupation
+        Occupation occupation = occupationRepository
+                .findById(request.getOccupationId().longValue())
+                .orElseThrow(() ->
+                        new InvalidUserDataException(
+                                "Selected occupation does not exist"
+                        )
+                );
+
+        if (!Integer.valueOf(1).equals(occupation.getIsActive())) {
+            throw new InvalidUserDataException(
+                    "Selected occupation is inactive"
+            );
+        }
+
+        // 7. Update profile fields
+        user.setName(request.getName().trim());
+        user.setGender(request.getGender());
+        user.setCityId(request.getCityId());
+        user.setStateId(request.getStateId());
+        user.setAddress(request.getAddress().trim());
+        user.setOccupationId(request.getOccupationId());
+        user.setDob(request.getDob());
+
+        // 8. Update avatar only when a new file is provided
+        if (avatar != null && !avatar.isEmpty()) {
+            updateAvatar(user, avatar);
+        }
+
+        // 9. Save updated user
+        User updatedUser = userRepository.save(user);
+
+        // 10. Return response DTO
+        return userMapper.toResponse(updatedUser);
+    }
+
+    private void updateAvatar(User user, MultipartFile avatar) {
+
+        imageValidator.validate(avatar);
+
+        try {
+            user.setAvatarName(avatar.getOriginalFilename());
+            user.setAvatarType(avatar.getContentType());
+            user.setAvatarData(avatar.getBytes());
+
+        } catch (IOException ex) {
+            throw new InvalidUserDataException(
+                    "Unable to process uploaded avatar"
+            );
+        }
+    }
+
+
 }

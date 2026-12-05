@@ -2,6 +2,7 @@
 package com.src.code.controller;
 
 import com.src.code.dto.UserFilterRequest;
+import com.src.code.dto.UserUpdateRequest;
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -80,4 +81,38 @@ public class UserController {
 
         return ResponseEntity.ok(response);
     }
+
+
+    @GetMapping("/{id}")
+    public ResponseEntity<UserResponse> getUserById(
+            @PathVariable Long id) {
+
+        UserResponse response = userService.getUserById(id);
+
+        return ResponseEntity.ok(response);
+    }
+
+    @PutMapping(
+            value = "/{id}",
+            consumes = MediaType.MULTIPART_FORM_DATA_VALUE
+    )
+    public ResponseEntity<UserResponse> updateUser(
+            @PathVariable Long id,
+
+            @Valid
+            @RequestPart("user")
+            UserUpdateRequest request,
+
+            @RequestPart(value = "avatar", required = false)
+            MultipartFile avatar) {
+
+        UserResponse response = userService.updateUser(
+                id,
+                request,
+                avatar
+        );
+
+        return ResponseEntity.ok(response);
+    }
+
 }
