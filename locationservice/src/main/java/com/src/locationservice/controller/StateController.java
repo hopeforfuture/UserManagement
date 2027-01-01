@@ -92,4 +92,13 @@ public class StateController {
                 stateService.isActiveState(id)
         );
     }
+
+    @GetMapping("/by-ids")
+    public ResponseEntity<List<StateResponse>> getStatesByIds(
+            @RequestParam List<Integer> ids) {
+
+        return ResponseEntity.ok(
+                stateService.getStatesByIds(ids)
+        );
+    }
 }

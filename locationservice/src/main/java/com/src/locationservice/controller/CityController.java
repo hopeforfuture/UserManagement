@@ -124,4 +124,13 @@ public class CityController {
                 cityService.isValidCityForState(cityId, stateId)
         );
     }
+
+    @GetMapping("/by-ids")
+    public ResponseEntity<List<CityResponse>> getCitiesByIds(
+            @RequestParam List<Integer> ids) {
+
+        return ResponseEntity.ok(
+                cityService.getCitiesByIds(ids)
+        );
+    }
 }

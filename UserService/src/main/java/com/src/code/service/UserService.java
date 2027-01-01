@@ -28,4 +28,6 @@ public interface UserService {
             UserUpdateRequest request,
             MultipartFile avatar
     );
+
+    byte[] exportUsersToExcel(UserFilterRequest filter);
 }

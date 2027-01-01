@@ -23,4 +23,6 @@ public interface StateService {
     List<StateResponse> getAllActiveStates();
 
     boolean isActiveState(Integer id);
+
+    List<StateResponse> getStatesByIds(List<Integer> ids);
 }

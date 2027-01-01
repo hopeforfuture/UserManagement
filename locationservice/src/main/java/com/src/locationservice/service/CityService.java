@@ -32,4 +32,6 @@ public interface CityService {
             Integer cityId,
             Integer stateId
     );
+
+    List<CityResponse> getCitiesByIds(List<Integer> ids);
 }

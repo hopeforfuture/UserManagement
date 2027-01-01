@@ -18,4 +18,6 @@ public interface OccupationRepository extends JpaRepository<Occupation, Long> {
     List<Occupation> findByIsActive(Integer isActive);
 
     boolean existsByIdAndIsActive(Long id, Integer isActive);
+
+    List<Occupation> findAllByIdIn(List<Integer> ids);
 }

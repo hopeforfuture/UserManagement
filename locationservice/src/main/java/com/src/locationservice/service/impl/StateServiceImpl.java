@@ -153,6 +153,15 @@ public class StateServiceImpl implements StateService {
         return stateRepository.existsByIdAndIsActiveTrue(id);
     }
 
+    @Override
+    public List<StateResponse> getStatesByIds(List<Integer> ids) {
+
+        return stateRepository.findAllById(ids)
+                .stream()
+                .map(this::mapToResponse)
+                .toList();
+    }
+
     private StateResponse mapToResponse(State state) {
 
         return StateResponse.builder()

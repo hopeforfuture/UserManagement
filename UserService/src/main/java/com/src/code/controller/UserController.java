@@ -4,6 +4,7 @@ package com.src.code.controller;
 import com.src.code.dto.UserFilterRequest;
 import com.src.code.dto.UserUpdateRequest;
 import org.springframework.data.domain.Page;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -77,7 +78,7 @@ public class UserController {
     @GetMapping
     public ResponseEntity<Page<UserResponse>> getUsers(
             @ModelAttribute UserFilterRequest filter) {
-
+        System.out.println("Filter: " + filter);
         Page<UserResponse> response = userService.getUsers(filter);
 
         return ResponseEntity.ok(response);
@@ -115,6 +116,24 @@ public class UserController {
         );
 
         return ResponseEntity.ok(response);
+    }
+
+    @PreAuthorize("hasRole('ADMIN')")
+    @GetMapping("/export/excel")
+    public ResponseEntity<byte[]> exportUsersToExcel(
+            @ModelAttribute UserFilterRequest filter) {
+
+        byte[] excelFile = userService.exportUsersToExcel(filter);
+
+        return ResponseEntity.ok()
+                .header(
+                        HttpHeaders.CONTENT_DISPOSITION,
+                        "attachment; filename=users.xlsx"
+                )
+                .contentType(MediaType.parseMediaType(
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                ))
+                .body(excelFile);
     }
 
 }

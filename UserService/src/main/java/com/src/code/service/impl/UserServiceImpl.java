@@ -7,10 +7,12 @@ import java.time.LocalDateTime;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.stream.Collectors;
 
-import com.src.code.dto.UserFilterRequest;
-import com.src.code.dto.UserUpdateRequest;
+import com.src.code.dto.*;
 import com.src.code.exception.user.*;
+import com.src.code.util.UserExcelExporter;
 import org.springframework.beans.factory.annotation.Value;
 import feign.FeignException;
 import org.springframework.data.domain.Page;
@@ -26,9 +28,6 @@ import com.src.code.client.StateClient;
 import com.src.code.dao.UserRepository;
 import com.src.code.dao.OccupationRepository;
 import com.src.code.dao.EmailVerificationTokenRepository;
-
-import com.src.code.dto.UserRequest;
-import com.src.code.dto.UserResponse;
 
 import com.src.code.exception.occupation.OccupationNotFoundException;
 
@@ -54,6 +53,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.src.code.mapper.UserMapper;
 import com.src.code.exception.user.UserNotFoundException;
 import com.src.code.model.User;
+import java.util.Objects;
 
 @Service
 @RequiredArgsConstructor
@@ -590,5 +590,71 @@ public class UserServiceImpl implements UserService {
         }
     }
 
+    @Override
+    public byte[] exportUsersToExcel(UserFilterRequest filter) {
 
+        // Step 1: Fetch filtered users
+        Specification<User> specification =
+                UserSpecification.filterUsers(filter);
+
+        List<User> users = userRepository.findAll(specification);
+
+        // Step 2: Collect unique IDs
+        List<Integer> stateIds = users.stream()
+                .map(User::getStateId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+
+        List<Integer> cityIds = users.stream()
+                .map(User::getCityId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+
+        List<Integer> occupationIds = users.stream()
+                .map(User::getOccupationId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+
+        // Step 3: Fetch State details
+        Map<Integer, String> stateMap = stateIds.isEmpty()
+                ? Map.of()
+                : stateClient.getStatesByIds(stateIds)
+                .stream()
+                .collect(Collectors.toMap(
+                        StateResponse::getId,
+                        StateResponse::getName
+                ));
+
+        // Step 4: Fetch City details
+        Map<Integer, String> cityMap = cityIds.isEmpty()
+                ? Map.of()
+                : cityClient.getCitiesByIds(cityIds)
+                .stream()
+                .collect(Collectors.toMap(
+                        CityResponse::getId,
+                        CityResponse::getName
+                ));
+
+        // Step 5: Fetch Occupation details
+        // Step 5: Fetch Occupation details
+        Map<Integer, String> occupationMap = occupationIds.isEmpty()
+                ? Map.of()
+                : occupationRepository.findAllByIdIn(occupationIds)
+                .stream()
+                .collect(Collectors.toMap(
+                        Occupation::getId,
+                        Occupation::getName
+                ));
+
+        // Step 6: Generate Excel
+        return UserExcelExporter.export(
+                users,
+                stateMap,
+                cityMap,
+                occupationMap
+        );
+    }
 }

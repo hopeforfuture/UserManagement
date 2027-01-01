@@ -192,17 +192,6 @@ public class CityServiceImpl implements CityService {
         }
     }
 
-    private CityResponse mapToResponse(City city) {
-
-        return CityResponse.builder()
-                .id(city.getId())
-                .name(city.getName())
-                .isActive(city.getIsActive())
-                .stateId(city.getState().getId())
-                .stateName(city.getState().getName())
-                .build();
-    }
-
     @Override
     public List<CityResponse> createCities(
             List<@Valid CityRequest> requests
@@ -262,5 +251,25 @@ public class CityServiceImpl implements CityService {
                 cityId,
                 stateId
         );
+    }
+
+    @Override
+    public List<CityResponse> getCitiesByIds(List<Integer> ids) {
+
+        return cityRepository.findAllById(ids)
+                .stream()
+                .map(this::mapToResponse)
+                .toList();
+    }
+
+    private CityResponse mapToResponse(City city) {
+
+        return CityResponse.builder()
+                .id(city.getId())
+                .name(city.getName())
+                .isActive(city.getIsActive())
+                .stateId(city.getState().getId())
+                .stateName(city.getState().getName())
+                .build();
     }
 }

@@ -49,7 +49,6 @@ public class UserSpecification {
             // Multiple state IDs
             if (filter.getStateIds() != null &&
                     !filter.getStateIds().isEmpty()) {
-
                 predicates.add(
                         root.get("stateId").in(filter.getStateIds())
                 );
